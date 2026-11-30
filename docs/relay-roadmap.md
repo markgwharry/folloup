@@ -39,6 +39,10 @@ POST {relay_url}/v1/clips
     tag           idea | todo | note   (optional; omitted = relay chooses)
   200 JSON: { recording_id, transcript, title, tag, summary }
 
+GET  {relay_url}/v1/health
+  Authorization: Bearer {device_token}
+  200 = reachable and token valid; 401 = token invalid
+
 POST {relay_url}/v1/summaries
   Authorization: Bearer {device_token}
   JSON: { kind: "notes" | "todos", entries: [...] }
@@ -78,7 +82,8 @@ returns.
   - Portal routes `GET|PATCH /api/settings/relay`, `POST /api/settings/relay/reset`,
     and `GET /api/runtime/relay`, registered through the existing `wifi_service`
     route registrar.
-  - The readiness probe, run on a Wi-Fi connected event.
+  - The readiness probe: `GET {relay_url}/v1/health` with the bearer token, run on a
+    Wi-Fi connected event (Q1).
   - `UploadClip(...)`: a multipart body with a precomputed Content-Length, streamed
     from the PSRAM chunks.
   - `Summarize(kind, entries)`.
@@ -259,12 +264,17 @@ rather than refreshing to blank. Default the timezone to UK.
 
 | # | Question | Recommendation |
 |---|---|---|
-| Q1 | Readiness probe: add `GET /v1/health` (200 for a good token, 401 for a bad one) to the relay, or probe `POST /v1/summaries` with empty entries? | Add `/v1/health` |
 | Q2 | Shape of each item in summary `entries[]` | `{ recording_id, recorded_at, tag, completed, transcript }` |
-| Q3 | Add an **Auto** tag option, first and focused, so the relay picks the tag? | Yes |
 | Q4 | Item 6: doc fix only (A), or switch to the sticky-note overlay before sleep (B)? | Owner's call |
 | Q5 | May agents run `npm run build` in `webserver/` for portal changes? | Owner's call |
 | Q6 | Where to show the pending count? | Status bar, next to the relay icon |
+
+## Decisions Made
+
+| # | Decision | Date |
+|---|---|---|
+| Q1 | Relay adds `GET /v1/health` with bearer auth: 200 for a valid token, 401 for an invalid one. The firmware probes it for the ready icon. | 2026-11-30 |
+| Q3 | Add an **Auto** tag option, first and focused in the tag menu. Auto omits `tag` from the upload and uses the relay's tag (`tag_source: relay`). | 2026-11-30 |
 
 When the owner answers a question, record the decision here and move it out of
 this table.
